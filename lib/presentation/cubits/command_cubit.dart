@@ -5,7 +5,6 @@ import '../../presentation/cubits/device_cubit.dart';
 
 part 'command_state.dart';
 
-/// Command lists - exact same as original commands.dart
 const List<String> commandsOn = [
   "open light of room",
   "open light of garage",
@@ -62,7 +61,6 @@ const List<String> commandsArabicOff = [
   "اغلق فيشه 2"
 ];
 
-/// Cubit for command processing - handles voice and text commands
 class CommandCubit extends Cubit<CommandState> {
   final DeviceCubit deviceCubit;
 
@@ -73,13 +71,11 @@ class CommandCubit extends Cubit<CommandState> {
 
   String get recognized => _recognized;
 
-  /// Update recognized text/voice - preserves original state update
   void updateRecognized(String text) {
     _recognized = text;
     emit(CommandListening(text));
   }
 
-  /// Send command - exact same logic as original sendCommand()
   Future<void> sendCommand(String command, {String language = 'en_US'}) async {
     try {
       emit(CommandProcessing(command));
@@ -122,9 +118,16 @@ class CommandCubit extends Cubit<CommandState> {
     }
   }
 
-  /// Clear recognized text
   void clearRecognized() {
     _recognized = "";
     emit(const CommandInitial());
+  }
+
+  bool isValidCommand(String command) {
+    final lower = command.toLowerCase();
+    return commandsOn.contains(lower) ||
+        commandsOff.contains(lower) ||
+        commandsArabicOn.contains(lower) ||
+        commandsArabicOff.contains(lower);
   }
 }

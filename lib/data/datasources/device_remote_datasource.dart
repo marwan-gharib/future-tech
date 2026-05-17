@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:firebase_database/firebase_database.dart';
 
 import '../../core/constants/firebase_paths.dart';
@@ -9,7 +11,6 @@ class DeviceRemoteDataSource {
   DeviceRemoteDataSource(this.firebaseDatabase);
 
   Future<List<DeviceModel>> getDevices() async {
-    final devices = <DeviceModel>[];
     final deviceNames = [
       'Home Light',
       'Garage Light',
@@ -23,11 +24,13 @@ class DeviceRemoteDataSource {
       'Plugin 2',
     ];
 
-    for (int i = 0; i < FirebasePaths.devicePaths.length; i++) {
-      final snapshot =
-          await firebaseDatabase.ref(FirebasePaths.devicePaths[i]).get();
-      final status = (snapshot.value as bool?) ?? false;
+    final futures = FirebasePaths.devicePaths
+        .map((path) => firebaseDatabase.ref(path).get().timeout(const Duration(seconds: 5)));
+    final snapshots = await Future.wait(futures);
 
+    final devices = <DeviceModel>[];
+    for (int i = 0; i < snapshots.length; i++) {
+      final status = (snapshots[i].value as bool?) ?? false;
       devices.add(DeviceModel(
         id: i,
         name: deviceNames[i],
@@ -40,7 +43,8 @@ class DeviceRemoteDataSource {
     return devices;
   }
 
-  Stream<List<DeviceModel>> watchDevices() async* {
+  Stream<List<DeviceModel>> watchDevices() {
+    final controller = StreamController<List<DeviceModel>>();
     final devices = <DeviceModel>[];
     final deviceNames = [
       'Home Light',
@@ -56,20 +60,17 @@ class DeviceRemoteDataSource {
     ];
 
     for (int i = 0; i < FirebasePaths.devicePaths.length; i++) {
-      final snapshot =
-          await firebaseDatabase.ref(FirebasePaths.devicePaths[i]).get();
-      final status = (snapshot.value as bool?) ?? false;
-
       devices.add(DeviceModel(
         id: i,
         name: deviceNames[i],
         path: FirebasePaths.devicePaths[i],
-        status: status,
+        status: false,
         icon: 'device_$i',
       ));
     }
 
-    yield devices;
+    // Yield initial default state
+    controller.add(List.from(devices));
 
     for (int i = 0; i < FirebasePaths.devicePaths.length; i++) {
       firebaseDatabase
@@ -77,11 +78,15 @@ class DeviceRemoteDataSource {
           .onValue
           .listen((event) {
         final data = event.snapshot.value;
-        if (data is bool) {
-          devices[i] = devices[i].copyWith(status: data) as DeviceModel;
-        }
+        final bool status = data is bool ? data : false;
+        devices[i] = devices[i].copyWith(status: status) as DeviceModel;
+        controller.add(List.from(devices));
+      }, onError: (e) {
+        // Ignore individual listener errors
       });
     }
+
+    return controller.stream;
   }
 
   Future<void> setDeviceStatus(int deviceId, bool status) async {

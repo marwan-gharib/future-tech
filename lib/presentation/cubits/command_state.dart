@@ -1,6 +1,5 @@
 part of 'command_cubit.dart';
 
-/// Command state hierarchy for voice/text commands
 sealed class CommandState extends Equatable {
   const CommandState();
 
@@ -8,12 +7,10 @@ sealed class CommandState extends Equatable {
   List<Object> get props => [];
 }
 
-/// Initial state
 class CommandInitial extends CommandState {
   const CommandInitial();
 }
 
-/// Listening state
 class CommandListening extends CommandState {
   final String recognized;
 
@@ -23,7 +20,6 @@ class CommandListening extends CommandState {
   List<Object> get props => [recognized];
 }
 
-/// Processing command state
 class CommandProcessing extends CommandState {
   final String command;
 
@@ -33,7 +29,6 @@ class CommandProcessing extends CommandState {
   List<Object> get props => [command];
 }
 
-/// Command processed successfully
 class CommandSuccess extends CommandState {
   final String command;
 
@@ -43,7 +38,6 @@ class CommandSuccess extends CommandState {
   List<Object> get props => [command];
 }
 
-/// Command error state
 class CommandError extends CommandState {
   final String message;
 
