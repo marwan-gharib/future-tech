@@ -1,7 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../presentation/cubits/device_cubit.dart';
+import '../../domain/usecases/device_usecases.dart';
 
 part 'command_state.dart';
 
@@ -62,72 +62,81 @@ const List<String> commandsArabicOff = [
 ];
 
 class CommandCubit extends Cubit<CommandState> {
-  final DeviceCubit deviceCubit;
-
-  String _recognized = "";
+  final ToggleDeviceUseCase toggleDeviceUseCase;
   int? _commandIndex;
 
-  CommandCubit({required this.deviceCubit}) : super(const CommandInitial());
+  CommandCubit({required this.toggleDeviceUseCase}) : super(const CommandState());
 
-  String get recognized => _recognized;
+  String get recognized => state.text;
 
   void updateRecognized(String text) {
-    _recognized = text;
-    emit(CommandListening(text));
+    emit(state.copyWith(status: CommandStatus.listening, text: text));
   }
 
   Future<void> sendCommand(String command, {String language = 'en_US'}) async {
+    if (command.isEmpty) {
+      emit(state.copyWith(
+        status: CommandStatus.error,
+        message: "Command is empty",
+      ));
+      return;
+    }
+
     try {
-      emit(CommandProcessing(command));
+      bool isValid = isValidCommand(command, language);
+      if (!isValid) {
+        emit(state.copyWith(
+          status: CommandStatus.error,
+          text: command,
+          message: "Invalid command or wrong language",
+        ));
+        return;
+      }
 
       if (language == 'en_US') {
         if (commandsOn.contains(command.toLowerCase())) {
           _commandIndex = commandsOn.indexOf(command.toLowerCase());
           if (_commandIndex != null) {
-            await deviceCubit.turnOnDevice(_commandIndex!);
-            emit(CommandSuccess(command));
+            await toggleDeviceUseCase.call(_commandIndex!, true);
+            emit(state.copyWith(status: CommandStatus.success, text: command));
           }
         } else if (commandsOff.contains(command.toLowerCase())) {
           _commandIndex = commandsOff.indexOf(command.toLowerCase());
           if (_commandIndex != null) {
-            await deviceCubit.turnOffDevice(_commandIndex!);
-            emit(CommandSuccess(command));
+            await toggleDeviceUseCase.call(_commandIndex!, false);
+            emit(state.copyWith(status: CommandStatus.success, text: command));
           }
-        } else {
-          emit(const CommandError("Invalid command"));
         }
       } else {
         if (commandsArabicOn.contains(command.toLowerCase())) {
           _commandIndex = commandsArabicOn.indexOf(command.toLowerCase());
           if (_commandIndex != null) {
-            await deviceCubit.turnOnDevice(_commandIndex!);
-            emit(CommandSuccess(command));
+            await toggleDeviceUseCase.call(_commandIndex!, true);
+            emit(state.copyWith(status: CommandStatus.success, text: command));
           }
         } else if (commandsArabicOff.contains(command.toLowerCase())) {
           _commandIndex = commandsArabicOff.indexOf(command.toLowerCase());
           if (_commandIndex != null) {
-            await deviceCubit.turnOffDevice(_commandIndex!);
-            emit(CommandSuccess(command));
+            await toggleDeviceUseCase.call(_commandIndex!, false);
+            emit(state.copyWith(status: CommandStatus.success, text: command));
           }
-        } else {
-          emit(const CommandError("Invalid command"));
         }
       }
     } catch (e) {
-      emit(CommandError(e.toString()));
+      emit(state.copyWith(status: CommandStatus.error, message: e.toString()));
     }
   }
 
   void clearRecognized() {
-    _recognized = "";
-    emit(const CommandInitial());
+    emit(const CommandState());
   }
 
-  bool isValidCommand(String command) {
+  bool isValidCommand(String command, String language) {
     final lower = command.toLowerCase();
-    return commandsOn.contains(lower) ||
-        commandsOff.contains(lower) ||
-        commandsArabicOn.contains(lower) ||
-        commandsArabicOff.contains(lower);
+    if (language == 'en_US') {
+      return commandsOn.contains(lower) || commandsOff.contains(lower);
+    } else {
+      return commandsArabicOn.contains(lower) || commandsArabicOff.contains(lower);
+    }
   }
 }

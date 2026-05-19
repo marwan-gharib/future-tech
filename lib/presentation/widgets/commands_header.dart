@@ -30,11 +30,11 @@ class CommandsHeader extends StatelessWidget {
             builder: (context, isListening, _) {
               return Icon(
                   isListening
-                      ? Icons.mic_none_outlined
-                      : Icons.mic_off_outlined,
+                      ? Icons.mic
+                      : Icons.mic_off,
                   color: isListening
-                      ? const Color.fromARGB(221, 106, 139, 53)
-                      : Colors.white,
+                      ? Colors.green
+                      : Colors.red,
                   size: 25);
             },
           ),

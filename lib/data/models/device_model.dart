@@ -19,6 +19,25 @@ class DeviceModel extends Device {
     );
   }
 
+  /// Override [copyWith] to return [DeviceModel] instead of [Device],
+  /// preventing a runtime [TypeError] when the result is used as a [DeviceModel].
+  @override
+  DeviceModel copyWith({
+    int? id,
+    String? name,
+    String? path,
+    bool? status,
+    String? icon,
+  }) {
+    return DeviceModel(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      path: path ?? this.path,
+      status: status ?? this.status,
+      icon: icon ?? this.icon,
+    );
+  }
+
   Device toEntity() => Device(
         id: id,
         name: name,

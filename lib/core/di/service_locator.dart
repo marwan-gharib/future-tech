@@ -16,66 +16,48 @@ import '../../presentation/cubits/sensor_cubit.dart';
 final getIt = GetIt.instance;
 
 void setupServiceLocator() {
-  // Firebase
   getIt.registerSingleton<FirebaseDatabase>(FirebaseDatabase.instance);
 
-  // Data Sources
-  getIt.registerSingleton<DeviceRemoteDataSource>(
-    DeviceRemoteDataSource(getIt<FirebaseDatabase>()),
+  getIt.registerLazySingleton<DeviceRemoteDataSource>(
+    () => DeviceRemoteDataSource(getIt<FirebaseDatabase>()),
   );
 
-  getIt.registerSingleton<SensorRemoteDataSource>(
-    SensorRemoteDataSource(getIt<FirebaseDatabase>()),
+  getIt.registerLazySingleton<SensorRemoteDataSource>(
+    () => SensorRemoteDataSource(getIt<FirebaseDatabase>()),
   );
 
-  // Repositories
-  getIt.registerSingleton<DeviceRepository>(
-    DeviceRepositoryImpl(getIt<DeviceRemoteDataSource>()),
+  getIt.registerLazySingleton<DeviceRepository>(
+    () => DeviceRepositoryImpl(getIt<DeviceRemoteDataSource>()),
   );
 
-  getIt.registerSingleton<SensorRepository>(
-    SensorRepositoryImpl(getIt<SensorRemoteDataSource>()),
+  getIt.registerLazySingleton<SensorRepository>(
+    () => SensorRepositoryImpl(getIt<SensorRemoteDataSource>()),
   );
 
-  // Use Cases
-  getIt.registerSingleton<GetDevicesUseCase>(
-    GetDevicesUseCase(getIt<DeviceRepository>()),
+  getIt.registerLazySingleton<WatchDevicesUseCase>(
+    () => WatchDevicesUseCase(getIt<DeviceRepository>()),
   );
 
-  getIt.registerSingleton<WatchDevicesUseCase>(
-    WatchDevicesUseCase(getIt<DeviceRepository>()),
+  getIt.registerLazySingleton<ToggleDeviceUseCase>(
+    () => ToggleDeviceUseCase(getIt<DeviceRepository>()),
   );
 
-  getIt.registerSingleton<ToggleDeviceUseCase>(
-    ToggleDeviceUseCase(getIt<DeviceRepository>()),
+  getIt.registerLazySingleton<WatchSensorsUseCase>(
+    () => WatchSensorsUseCase(getIt<SensorRepository>()),
   );
 
-  getIt.registerSingleton<GetSensorsUseCase>(
-    GetSensorsUseCase(getIt<SensorRepository>()),
+  getIt.registerFactory<CommandCubit>(
+    () => CommandCubit(toggleDeviceUseCase: getIt<ToggleDeviceUseCase>()),
   );
 
-  getIt.registerSingleton<WatchSensorsUseCase>(
-    WatchSensorsUseCase(getIt<SensorRepository>()),
-  );
-
-  // Cubits
-  getIt.registerSingleton<DeviceCubit>(
-    DeviceCubit(
-      getDevices: getIt<GetDevicesUseCase>(),
-      watchDevices: getIt<WatchDevicesUseCase>(),
-      toggleDevice: getIt<ToggleDeviceUseCase>(),
+  getIt.registerFactory<DeviceCubit>(
+    () => DeviceCubit(
+      watchDevicesUseCase: getIt<WatchDevicesUseCase>(),
+      toggleDeviceUseCase: getIt<ToggleDeviceUseCase>(),
     ),
   );
 
-  getIt.registerSingleton<SensorCubit>(
-    SensorCubit(
-      getSensors: getIt<GetSensorsUseCase>(),
-      watchSensors: getIt<WatchSensorsUseCase>(),
-      remoteDataSource: getIt<SensorRemoteDataSource>(),
-    ),
-  );
-
-  getIt.registerSingleton<CommandCubit>(
-    CommandCubit(deviceCubit: getIt<DeviceCubit>()),
+  getIt.registerFactory<SensorCubit>(
+    () => SensorCubit(watchSensorsUseCase: getIt<WatchSensorsUseCase>()),
   );
 }

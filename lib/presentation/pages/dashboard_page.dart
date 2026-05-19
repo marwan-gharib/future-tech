@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
-import '../../../../presentation/cubits/device_cubit.dart';
+import '../cubits/device_cubit.dart';
+import '../cubits/device_state.dart';
 import '../widgets/device_card.dart';
 
 class Dashboard extends StatelessWidget {
@@ -12,25 +13,24 @@ class Dashboard extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<DeviceCubit, DeviceState>(
       builder: (context, state) {
-        if (state is DeviceLoading) {
+        if (state is DeviceLoading || state is DeviceInitial) {
           return const Center(child: CircularProgressIndicator());
-        }
-        if (state is DeviceError) {
-          return Center(child: Text('Error: ${state.message}'));
-        }
-        if (state is DeviceLoaded) {
+        } else if (state is DeviceError) {
+          return Center(child: Text("Error: ${state.message}", style: const TextStyle(color: Colors.white)));
+        } else if (state is DeviceLoaded) {
           return ListView.builder(
-            itemCount: _myCards.length,
+            itemCount: state.devices.length,
             itemBuilder: (context, index) {
-              final deviceCubit = context.read<DeviceCubit>();
-              final status = deviceCubit.statuses[index];
+              final device = state.devices[index];
               final cardData = _myCards[index];
-              
+
               return DeviceCard(
                 leading: cardData.icon,
                 title: cardData.title,
-                status: status,
-                onToggle: (val) => deviceCubit.toggleDeviceStatus(index, val),
+                status: device.status,
+                onToggle: (val) {
+                  context.read<DeviceCubit>().toggleDevice(index, val);
+                },
               );
             },
           );

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../../../presentation/cubits/command_cubit.dart';
+import '../../../presentation/cubits/command_cubit.dart';
 
 class CommandInputField extends StatelessWidget {
   final Key keyField;
@@ -25,8 +25,9 @@ class CommandInputField extends StatelessWidget {
         cursorColor: Colors.black,
         textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
         validator: (value) {
-          if (value!.isEmpty ||
-              context.read<CommandCubit>().isValidCommand(value)) return null;
+          if (value!.isEmpty || context.read<CommandCubit>().isValidCommand(value, isArabic ? 'ar_SA' : 'en_US')) {
+            return null;
+          }
           return "Wrong Command";
         },
         onChanged: (_) => Form.of(context).validate(),

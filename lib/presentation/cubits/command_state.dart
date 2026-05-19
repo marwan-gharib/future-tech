@@ -1,48 +1,30 @@
 part of 'command_cubit.dart';
 
-sealed class CommandState extends Equatable {
-  const CommandState();
+enum CommandStatus { idle, listening, success, error }
 
-  @override
-  List<Object> get props => [];
-}
-
-class CommandInitial extends CommandState {
-  const CommandInitial();
-}
-
-class CommandListening extends CommandState {
-  final String recognized;
-
-  const CommandListening(this.recognized);
-
-  @override
-  List<Object> get props => [recognized];
-}
-
-class CommandProcessing extends CommandState {
-  final String command;
-
-  const CommandProcessing(this.command);
-
-  @override
-  List<Object> get props => [command];
-}
-
-class CommandSuccess extends CommandState {
-  final String command;
-
-  const CommandSuccess(this.command);
-
-  @override
-  List<Object> get props => [command];
-}
-
-class CommandError extends CommandState {
+class CommandState extends Equatable {
+  final CommandStatus status;
+  final String text;
   final String message;
 
-  const CommandError(this.message);
+  const CommandState({
+    this.status = CommandStatus.idle,
+    this.text = "",
+    this.message = "",
+  });
+
+  CommandState copyWith({
+    CommandStatus? status,
+    String? text,
+    String? message,
+  }) {
+    return CommandState(
+      status: status ?? this.status,
+      text: text ?? this.text,
+      message: message ?? this.message,
+    );
+  }
 
   @override
-  List<Object> get props => [message];
+  List<Object> get props => [status, text, message];
 }

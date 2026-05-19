@@ -1,4 +1,6 @@
-part of 'device_cubit.dart';
+import 'package:equatable/equatable.dart';
+
+import '../../../domain/entities/device.dart';
 
 sealed class DeviceState extends Equatable {
   const DeviceState();

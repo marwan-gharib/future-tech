@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
-import '../../../../presentation/cubits/command_cubit.dart';
+import '../cubits/command_cubit.dart';
 import '../widgets/command_input_field.dart';
 import '../widgets/commands_header.dart';
 import '../widgets/mic_button.dart';
@@ -38,16 +39,22 @@ class _CommandsPageState extends State<Commands> {
   }
 
   Future<void> _initSpeechToText() async {
-    bool available = await _speech.initialize();
-    if (available && mounted) {
-      setState(() {
-        _isInitialized = true;
-      });
-    }
+    PermissionStatus status = await Permission.microphone.request();
+
+    if (status.isGranted) {
+      bool available = await _speech.initialize();
+
+      if (available && mounted) {
+        setState(() {
+          _isInitialized = true;
+        });
+      } else if (!available) {}
+    } else {}
   }
 
   void _startListening() {
     if (_isInitialized) {
+      context.read<CommandCubit>().clearRecognized();
       _speech.listen(
         onResult: (result) {
           context.read<CommandCubit>().updateRecognized(result.recognizedWords);
@@ -61,7 +68,7 @@ class _CommandsPageState extends State<Commands> {
           _isListeningNotifier.value = true;
         });
       }
-    }
+    } else {}
   }
 
   void _stopListening() {
@@ -70,7 +77,7 @@ class _CommandsPageState extends State<Commands> {
       setState(() {
         _isListeningNotifier.value = false;
       });
-    }
+    } else {}
   }
 
   void _sendCommand(String command) {
@@ -100,24 +107,42 @@ class _CommandsPageState extends State<Commands> {
         ),
         BlocBuilder<CommandCubit, CommandState>(
           builder: (context, state) {
-            final commandCubit = context.read<CommandCubit>();
-            final recognized = commandCubit.recognized.toLowerCase();
-            final valid = commandCubit.isValidCommand(recognized);
+            Color textColor = Colors.white;
+            if (state.status == CommandStatus.success) {
+              textColor = Colors.green;
+            } else if (state.status == CommandStatus.error) {
+              textColor = Colors.red;
+            }
+
             return Text(
-              "\n  $recognized",
+              "\n  ${state.text}",
               style: TextStyle(
                 fontSize: 30,
-                color: valid ? Colors.white : Colors.red,
+                color: textColor,
               ),
             );
           },
         ),
-        MicButton(
-          onTapDown: (_) => _startListening(),
-          onTapUp: (_) {
-            _stopListening();
-            final commandCubit = context.read<CommandCubit>();
-            _sendCommand(commandCubit.recognized);
+        ValueListenableBuilder<bool>(
+          valueListenable: _isListeningNotifier,
+          builder: (context, isListening, child) {
+            return MicButton(
+              isListening: isListening,
+              onLongPressStart: (_) => _startListening(),
+              onLongPressEnd: (_) {
+                _stopListening();
+                final commandCubit = context.read<CommandCubit>();
+                _sendCommand(commandCubit.recognized);
+              },
+              onTap: () {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Hold to record, release to send'),
+                    duration: Duration(seconds: 2),
+                  ),
+                );
+              },
+            );
           },
         ),
         Form(

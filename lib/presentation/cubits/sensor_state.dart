@@ -1,4 +1,6 @@
-part of 'sensor_cubit.dart';
+import 'package:equatable/equatable.dart';
+
+import '../../../domain/entities/sensor.dart';
 
 sealed class SensorState extends Equatable {
   const SensorState();
@@ -17,12 +19,11 @@ class SensorLoading extends SensorState {
 
 class SensorLoaded extends SensorState {
   final List<Sensor> sensors;
-  final List<String> analogValues;
 
-  const SensorLoaded(this.sensors, this.analogValues);
+  const SensorLoaded(this.sensors);
 
   @override
-  List<Object> get props => [sensors, analogValues];
+  List<Object> get props => [sensors];
 }
 
 class SensorError extends SensorState {

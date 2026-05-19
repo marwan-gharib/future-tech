@@ -8,12 +8,6 @@ class DeviceRepositoryImpl implements DeviceRepository {
   DeviceRepositoryImpl(this.remoteDataSource);
 
   @override
-  Future<List<Device>> getDevices() async {
-    final models = await remoteDataSource.getDevices();
-    return models.map((m) => m.toEntity()).toList();
-  }
-
-  @override
   Stream<List<Device>> watchDevices() {
     return remoteDataSource.watchDevices().map((models) {
       return models.map((m) => m.toEntity()).toList();

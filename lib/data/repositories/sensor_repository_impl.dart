@@ -8,12 +8,6 @@ class SensorRepositoryImpl implements SensorRepository {
   SensorRepositoryImpl(this.remoteDataSource);
 
   @override
-  Future<List<Sensor>> getSensors() async {
-    final models = await remoteDataSource.getSensors();
-    return models.map((m) => m.toEntity()).toList();
-  }
-
-  @override
   Stream<List<Sensor>> watchSensors() {
     return remoteDataSource.watchSensors().map((models) {
       return models.map((m) => m.toEntity()).toList();

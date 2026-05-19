@@ -1,14 +1,6 @@
 import '../entities/device.dart';
 import '../repositories/device_repository.dart';
 
-class GetDevicesUseCase {
-  final DeviceRepository repository;
-
-  GetDevicesUseCase(this.repository);
-
-  Future<List<Device>> call() => repository.getDevices();
-}
-
 class WatchDevicesUseCase {
   final DeviceRepository repository;
 
